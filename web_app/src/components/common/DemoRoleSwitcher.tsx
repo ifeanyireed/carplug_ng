@@ -111,7 +111,7 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
   },
 ];
 
-export const DemoRoleSwitcher = () => {
+const DemoRoleSwitcherPanel = () => {
   const router = useRouter();
   const { user, isAuthenticated, login, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -364,4 +364,11 @@ export const DemoRoleSwitcher = () => {
       </button>
     </aside>
   );
+};
+
+export const DemoRoleSwitcher = () => {
+  if (process.env.NODE_ENV !== "development") {
+    return null;
+  }
+  return <DemoRoleSwitcherPanel />;
 };

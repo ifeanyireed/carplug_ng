@@ -13,15 +13,20 @@ function resolveApiBaseUrl(): string {
   // If explicitly pointed to local backend (e.g. port 8080)
   if (raw && (raw.includes("localhost:8080") || raw.includes("127.0.0.1:8080"))) {
     const clean = raw.replace(/\/$/, "");
-    return clean.endsWith("/api") ? clean : `${clean}/api`;
+    const suffix = clean.endsWith("/api") ? "" : "/api";
+    if (
+      typeof window !== "undefined" &&
+      window.location.hostname !== "localhost" &&
+      window.location.hostname !== "127.0.0.1"
+    ) {
+      return `http://${window.location.hostname}:8080${suffix}`;
+    }
+    return `${clean}${suffix}`;
   }
 
   // In the browser during local dev against remote backend, use Next.js /api-proxy rewrite to eliminate CORS
-  if (typeof window !== "undefined") {
-    const origin = window.location.origin;
-    if (origin.includes("localhost") || origin.includes("127.0.0.1")) {
-      return `${origin}/api-proxy`;
-    }
+  if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
+    return `${window.location.origin}/api-proxy`;
   }
 
   // If not set or pointing to dead/broken vercel backend deployment, fallback to active Render API
@@ -221,7 +226,13 @@ export function getWebSocketUrl(): string {
   let wsProtocol = "wss";
 
   if (raw && (raw.includes("localhost:8080") || raw.includes("127.0.0.1:8080"))) {
-    host = "localhost:8080/api";
+    const wsHost =
+      typeof window !== "undefined" &&
+      window.location.hostname !== "localhost" &&
+      window.location.hostname !== "127.0.0.1"
+        ? window.location.hostname
+        : "localhost";
+    host = `${wsHost}:8080/api`;
     wsProtocol = "ws";
   } else if (API_BASE_URL.startsWith("https://") || API_BASE_URL.startsWith("http://")) {
     if (!API_BASE_URL.includes("api-proxy")) {

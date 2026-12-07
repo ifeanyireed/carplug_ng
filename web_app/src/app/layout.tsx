@@ -70,7 +70,7 @@ export default function RootLayout({
             <CompareProvider>
               {children}
               <AuthModal />
-              <DemoRoleSwitcher />
+              {process.env.NODE_ENV === "development" && <DemoRoleSwitcher />}
               <CompareFloatingBar />
             </CompareProvider>
           </SavedVehiclesProvider>

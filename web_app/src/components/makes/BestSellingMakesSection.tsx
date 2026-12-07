@@ -3,71 +3,10 @@
 import React from "react";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
+import { useLandingConfig } from "@/hooks/useLandingConfig";
+import type { LandingBestSellingMake } from "@/data/landingConfig";
 
-export interface BestSellingMake {
-  id: string;
-  name: string;
-  startingPrice: string;
-  image: string;
-  imageAlt: string;
-  logo: string;
-  logoAlt: string;
-  logoClass?: string;
-  gridSpan: "top" | "bottom";
-}
-
-const BEST_SELLING_MAKES: BestSellingMake[] = [
-  {
-    id: "bmw",
-    name: "BMW",
-    startingPrice: "from $50K",
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679190/carplug/cars/car19.jpg",
-    imageAlt: "White BMW M6 Coupe",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679191/carplug/brands/bmw.svg",
-    logoAlt: "BMW Logo",
-    gridSpan: "top",
-  },
-  {
-    id: "toyota",
-    name: "Toyota",
-    startingPrice: "from $50K",
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679191/carplug/cars/car20.jpg",
-    imageAlt: "White Toyota C-HR",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679199/carplug/brands/toyota.png",
-    logoAlt: "Toyota Logo",
-    gridSpan: "top",
-  },
-  {
-    id: "mercedes",
-    name: "Mercedes - Benz",
-    startingPrice: "from $40K",
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679184/carplug/cars/car12.jpg",
-    imageAlt: "White Mercedes-Benz C-Class",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679197/carplug/brands/mercedes.png",
-    logoAlt: "Mercedes-Benz Logo",
-    gridSpan: "bottom",
-  },
-  {
-    id: "lexus",
-    name: "Lexus",
-    startingPrice: "from $50K",
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679183/carplug/cars/car11.jpg",
-    imageAlt: "Green Mini Cooper in City",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679196/carplug/brands/lexus.png",
-    logoAlt: "Lexus Logo",
-    gridSpan: "bottom",
-  },
-  {
-    id: "ford",
-    name: "Ford",
-    startingPrice: "from $60K",
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679182/carplug/cars/car10.jpg",
-    imageAlt: "Grey Ford Ranger Pickup",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679194/carplug/brands/ford.svg",
-    logoAlt: "Ford Logo",
-    gridSpan: "bottom",
-  },
-];
+export type BestSellingMake = LandingBestSellingMake;
 
 interface BestSellingMakesSectionProps {
   onSelectMake?: (makeName: string) => void;
@@ -76,8 +15,9 @@ interface BestSellingMakesSectionProps {
 export const BestSellingMakesSection = ({
   onSelectMake,
 }: BestSellingMakesSectionProps) => {
-  const topMakes = BEST_SELLING_MAKES.filter((m) => m.gridSpan === "top");
-  const bottomMakes = BEST_SELLING_MAKES.filter((m) => m.gridSpan === "bottom");
+  const { bestSellingMakes } = useLandingConfig();
+  const topMakes = bestSellingMakes.filter((m) => m.gridSpan === "top");
+  const bottomMakes = bestSellingMakes.filter((m) => m.gridSpan === "bottom");
 
   return (
     <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
@@ -113,8 +53,9 @@ export const BestSellingMakesSection = ({
               {/* Vehicle Background Image */}
               <Image
                 src={make.image}
-                alt={make.imageAlt}
+                alt={make.imageAlt || make.name}
                 fill
+                unoptimized
                 sizes="(max-width: 768px) 100vw, 33vw"
                 className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />
@@ -129,9 +70,10 @@ export const BestSellingMakesSection = ({
                   <div className="w-8 h-8 sm:w-9 sm:h-9 relative flex items-center justify-center shrink-0">
                     <Image
                       src={make.logo}
-                      alt={make.logoAlt}
+                      alt={make.logoAlt || make.name}
                       width={32}
                       height={32}
+                      unoptimized
                       className={`object-contain max-h-7 w-auto h-auto drop-shadow-md ${
                         make.logoClass || ""
                       }`}
@@ -169,8 +111,9 @@ export const BestSellingMakesSection = ({
               {/* Vehicle Background Image */}
               <Image
                 src={make.image}
-                alt={make.imageAlt}
+                alt={make.imageAlt || make.name}
                 fill
+                unoptimized
                 sizes="(max-width: 768px) 100vw, 33vw"
                 className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />

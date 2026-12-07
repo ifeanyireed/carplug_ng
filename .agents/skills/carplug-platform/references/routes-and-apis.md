@@ -8,7 +8,7 @@
 - **Private Seller**: `/seller/onboard`, `/seller/dashboard`, `/seller/listings`, `/seller/sell`, `/seller/messages`
 - **Dealer**: `/dealer/dashboard`, `/dealer/shop`, `/dealer/vehicles`, `/dealer/vehicles/new`, `/dealer/leads`, `/dealer/messages`, `/dealer/subscription`
 - **Technician**: `/technician/onboard`, `/technician/dashboard`, `/technician/inspections`, `/technician/inspections/[id]/checklist`, `/technician/inspections/[id]/composer`, `/technician/earnings`
-- **Admin**: `/admin/dashboard`, `/admin/users`, `/admin/listings`, `/admin/verifications`, `/admin/leads`, `/admin/swaps`, `/admin/payments`, `/admin/blog`, `/admin/advertising`
+- **Admin**: `/admin/dashboard`, `/admin/users`, `/admin/design`, `/admin/listings`, `/admin/verifications`, `/admin/leads`, `/admin/swaps`, `/admin/payments`, `/admin/blog`, `/admin/advertising`
 
 ## Backend API (`backend/routes/routes.go`, `/api` prefix)
 
@@ -23,4 +23,5 @@
 - **Messaging & WebSocket**: `GET /ws`, `POST /conversations`, `GET /conversations`, `GET /conversations/:id`, `GET /conversations/:id/messages`, `POST /conversations/:id/messages`
 - **KYC & Payments**: `POST /verifications`, `GET /verifications/me`, `GET /verifications`, `PATCH /verifications/:id/status`, `POST /payments/webhook`, `GET /payments/verify/:reference`, `GET /payments/transactions`, `GET /payments/wallet`, `POST /payments/initialize`, `POST /payments/payout`, `PATCH /payments/payouts/:id/status`
 - **Blog**: `GET /blog/posts`, `GET /blog/posts/:slug`, `GET /blog/categories`, `GET /blog/tags`
+- **Site Config (Landing & Footer CMS)**: `GET /site-config/landing`, `PUT /admin/site-config/landing`
 - **Admin**: `GET /admin/metrics`, `GET /admin/users`, `PATCH /admin/users/:id/subscription`, `GET /admin/flagged-listings`, `PATCH /admin/listings/:id/status`, plus CRUD under `/admin/blog/{posts,categories,tags}`

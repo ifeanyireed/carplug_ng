@@ -17,6 +17,7 @@ var allowedExtensions = map[string]bool{
 	".webp": true,
 	".avif": true,
 	".heic": true,
+	".svg":  true,
 	".pdf":  true,
 }
 
@@ -26,6 +27,7 @@ var allowedFolders = map[string]bool{
 	"carplug/inspections": true,
 	"carplug/documents":   true,
 	"carplug/campaigns":   true,
+	"carplug/landing":     true,
 }
 
 // UploadImages handles multipart/form-data upload for one or multiple images

@@ -20,6 +20,7 @@ import {
   ArrowLeftRight,
   Newspaper,
   Users,
+  Palette,
 } from "lucide-react";
 
 export default function AdminLayout({
@@ -94,6 +95,7 @@ export default function AdminLayout({
   const adminNavItems: NavItem[] = [
     { label: "Overview Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { label: "Users & Subscriptions", href: "/admin/users", icon: Users },
+    { label: "Landing & Footer CMS", href: "/admin/design", icon: Palette },
     { label: "Blog & Editorial CMS", href: "/admin/blog", icon: Newspaper },
     {
       label: "Verification Queue",

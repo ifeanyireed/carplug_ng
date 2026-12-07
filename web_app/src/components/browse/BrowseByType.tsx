@@ -3,64 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-
-interface BodyTypeItem {
-  id: string;
-  number: string;
-  name: string;
-  units: number;
-  image: string;
-  imageAlt: string;
-  imageClass?: string;
-}
-
-const BODY_TYPES: BodyTypeItem[] = [
-  {
-    id: "suv",
-    number: "01",
-    name: "SUV",
-    units: 1270,
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679180/carplug/cars/car5.jpg",
-    imageAlt: "White Luxury SUV",
-    imageClass: "object-contain object-center scale-[2.5] translate-x-[46%] group-hover:scale-[2.56] transition-transform duration-500",
-  },
-  {
-    id: "coupe",
-    number: "02",
-    name: "Coupe",
-    units: 1435,
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679179/carplug/cars/car4.jpg",
-    imageAlt: "Dark Sports Coupe",
-    imageClass: "object-contain object-center scale-[2.7] translate-x-[52%] group-hover:scale-[2.76] transition-transform duration-500",
-  },
-  {
-    id: "sedan",
-    number: "03",
-    name: "Sedan",
-    units: 2455,
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679181/carplug/cars/car7.jpg",
-    imageAlt: "Silver Luxury Sedan",
-    imageClass: "object-contain object-center scale-[2.45] translate-x-[44%] group-hover:scale-[2.52] transition-transform duration-500",
-  },
-  {
-    id: "jeep",
-    number: "04",
-    name: "Jeep",
-    units: 955,
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679178/carplug/cars/car3.jpg",
-    imageAlt: "Classic White Jeep 4x4",
-    imageClass: "object-contain object-center scale-[2.6] translate-x-[46%] group-hover:scale-[2.66] transition-transform duration-500",
-  },
-  {
-    id: "hatchback",
-    number: "05",
-    name: "Hatchback",
-    units: 955,
-    image: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679178/carplug/cars/car2.jpg",
-    imageAlt: "White Compact Hatchback",
-    imageClass: "object-contain object-center scale-[2.5] translate-x-[46%] group-hover:scale-[2.56] transition-transform duration-500",
-  },
-];
+import { useLandingConfig } from "@/hooks/useLandingConfig";
 
 interface BrowseByTypeProps {
   onSelectType?: (type: string) => void;
@@ -71,6 +14,7 @@ export const BrowseByType = ({
   onSelectType,
   selectedType,
 }: BrowseByTypeProps) => {
+  const { bodyTypes } = useLandingConfig();
   const [scrollIndex, setScrollIndex] = useState(0);
 
   const handlePrev = () => {
@@ -78,7 +22,7 @@ export const BrowseByType = ({
   };
 
   const handleNext = () => {
-    setScrollIndex((prev) => Math.min(BODY_TYPES.length - 1, prev + 1));
+    setScrollIndex((prev) => Math.min(bodyTypes.length - 1, prev + 1));
   };
 
   return (
@@ -101,7 +45,7 @@ export const BrowseByType = ({
           </button>
           <button
             onClick={handleNext}
-            disabled={scrollIndex >= BODY_TYPES.length - 1}
+            disabled={scrollIndex >= bodyTypes.length - 1}
             aria-label="Next type"
             className="text-gray-600 hover:text-black transition p-1 active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none"
           >
@@ -112,7 +56,7 @@ export const BrowseByType = ({
 
       {/* 5 Vertical Cards Grid with Reduced Gap */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 sm:gap-1.5 lg:gap-2">
-        {BODY_TYPES.map((item) => {
+        {bodyTypes.map((item) => {
           const isSelected = selectedType === item.name;
           return (
             <button
@@ -143,8 +87,9 @@ export const BrowseByType = ({
                   <div className="relative w-full h-[65%]">
                     <Image
                       src={item.image}
-                      alt={item.imageAlt}
+                      alt={item.imageAlt || item.name}
                       fill
+                      unoptimized
                       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                       className={item.imageClass || "object-contain object-center"}
                     />

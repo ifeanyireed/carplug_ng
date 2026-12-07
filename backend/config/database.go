@@ -103,6 +103,7 @@ func InitDB(cfg *Config) (*gorm.DB, error) {
 			&models.BlogCategory{},
 			&models.BlogTag{},
 			&models.BlogPost{},
+			&models.SiteConfig{},
 		)
 		if err != nil {
 			return nil, fmt.Errorf("auto-migration failed: %w", err)
@@ -188,6 +189,14 @@ func InitDB(cfg *Config) (*gorm.DB, error) {
 				log.Printf("[Database] Warning: auto-migrating blog tables: %v\n", migErr)
 			} else {
 				log.Println("[Database] Blog tables verified/migrated.")
+			}
+		}
+		if !DB.Migrator().HasTable(&models.SiteConfig{}) {
+			log.Println("[Database] Initializing SiteConfig table...")
+			if migErr := DB.AutoMigrate(&models.SiteConfig{}); migErr != nil {
+				log.Printf("[Database] Warning: auto-migrating SiteConfig table: %v\n", migErr)
+			} else {
+				log.Println("[Database] SiteConfig table verified/migrated.")
 			}
 		}
 	}

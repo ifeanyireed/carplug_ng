@@ -5,6 +5,7 @@ import Image from "next/image";
 import { HeroSearchBox, SearchFilterState } from "./HeroSearchBox";
 import { FeaturedVehicleModal } from "./FeaturedVehicleModal";
 import { Play } from "lucide-react";
+import { useLandingConfig } from "@/hooks/useLandingConfig";
 
 interface HeroProps {
   onSearch?: (filters: SearchFilterState) => void;
@@ -16,6 +17,7 @@ export const Hero = ({
   externalFilters,
 }: HeroProps) => {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  const { heroImage } = useLandingConfig();
 
   return (
     <section className="relative w-full">
@@ -25,10 +27,11 @@ export const Hero = ({
         {/* Background Image: Clean car1.jpeg edge-to-edge covering hero and area under form */}
         <div className="absolute inset-0 z-0 select-none">
           <Image
-            src="https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679177/carplug/cars/car1.jpg"
+            src={heroImage}
             alt="BMW Sports Coupe Hero"
             fill
             priority
+            unoptimized
             sizes="100vw"
             className="object-cover object-[center_32%] sm:object-[center_34%] lg:object-[center_36%]"
           />

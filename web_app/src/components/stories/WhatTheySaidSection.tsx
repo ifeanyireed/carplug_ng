@@ -2,38 +2,10 @@
 
 import React, { useState, useRef } from "react";
 import { ArrowLeft, ArrowRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useLandingConfig } from "@/hooks/useLandingConfig";
+import type { LandingCustomerStory } from "@/data/landingConfig";
 
-export interface CustomerStory {
-  id: string;
-  name: string;
-  vehicle: string;
-  videoSrc: string;
-  initialProgress?: number;
-}
-
-const STORIES: CustomerStory[] = [
-  {
-    id: "story-1",
-    name: "Portgass D. Ace",
-    vehicle: "2019 Honda HR-V SE 1.5 Auto",
-    videoSrc: "https://res.cloudinary.com/cgiq8vwf/video/upload/v1789679218/carplug/stories/story1.mp4",
-    initialProgress: 25,
-  },
-  {
-    id: "story-2",
-    name: "Figarland Shanks",
-    vehicle: "2019 Daihatsu TERIOS X DLX 1.5 Manual",
-    videoSrc: "https://res.cloudinary.com/cgiq8vwf/video/upload/v1789679232/carplug/stories/story2.mp4",
-    initialProgress: 5,
-  },
-  {
-    id: "story-3",
-    name: "Gol D. Roger",
-    vehicle: "2018 Honda CR-V TURBO PRESTIGE 1.5 Auto",
-    videoSrc: "https://res.cloudinary.com/cgiq8vwf/video/upload/v1789679251/carplug/stories/story3.mp4",
-    initialProgress: 5,
-  },
-];
+export type CustomerStory = LandingCustomerStory;
 
 interface StoryCardProps {
   story: CustomerStory;
@@ -169,6 +141,7 @@ const StoryCard = ({ story }: StoryCardProps) => {
 };
 
 export const WhatTheySaidSection = () => {
+  const { stories } = useLandingConfig();
   const [scrollIndex, setScrollIndex] = useState(0);
 
   const handlePrev = () => {
@@ -176,7 +149,7 @@ export const WhatTheySaidSection = () => {
   };
 
   const handleNext = () => {
-    setScrollIndex((prev) => Math.min(STORIES.length - 1, prev + 1));
+    setScrollIndex((prev) => Math.min(stories.length - 1, prev + 1));
   };
 
   return (
@@ -199,7 +172,7 @@ export const WhatTheySaidSection = () => {
           </button>
           <button
             onClick={handleNext}
-            disabled={scrollIndex >= STORIES.length - 1}
+            disabled={scrollIndex >= stories.length - 1}
             aria-label="Next story"
             className="text-gray-600 hover:text-black transition p-1 active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none"
           >
@@ -210,7 +183,7 @@ export const WhatTheySaidSection = () => {
 
       {/* 3 Story Cards Grid with Reduced Gap */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5 sm:gap-2">
-        {STORIES.map((story, index) => (
+        {stories.map((story, index) => (
           <StoryCard key={story.id} story={story} index={index} />
         ))}
       </div>

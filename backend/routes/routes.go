@@ -281,6 +281,9 @@ func SetupRouter(cfg *config.Config) *gin.Engine {
 			blog.GET("/tags", controllers.GetBlogTags)
 		}
 
+		// Public Site Configuration (Landing page assets & footer contacts)
+		api.GET("/site-config/landing", controllers.GetLandingConfig)
+
 		// Admin Governance & Moderation (Protected - Admin only)
 		admin := api.Group("/admin")
 		admin.Use(authMiddleware, middleware.RequireRoles("admin"))
@@ -290,6 +293,7 @@ func SetupRouter(cfg *config.Config) *gin.Engine {
 			admin.PATCH("/users/:id/subscription", controllers.UpdateUserSubscription)
 			admin.GET("/flagged-listings", controllers.GetFlaggedListings)
 			admin.PATCH("/listings/:id/status", controllers.ModerateListingStatus)
+			admin.PUT("/site-config/landing", controllers.UpdateLandingConfig)
 
 			// Blog CMS & Editorial Management
 			adminBlog := admin.Group("/blog")

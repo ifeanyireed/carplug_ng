@@ -2,68 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-
-interface BrandItem {
-  id: string;
-  name: string;
-  logo: string;
-  width: number;
-  height: number;
-  customClass?: string;
-}
-
-const BRANDS: BrandItem[] = [
-  {
-    id: "ford",
-    name: "Ford",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679194/carplug/brands/ford.svg",
-    width: 110,
-    height: 44,
-  },
-  {
-    id: "infiniti",
-    name: "Infiniti",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679195/carplug/brands/infiniti.png",
-    width: 90,
-    height: 55,
-  },
-  {
-    id: "lexus",
-    name: "Lexus",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679196/carplug/brands/lexus.png",
-    width: 130,
-    height: 52,
-  },
-  {
-    id: "mitsubishi",
-    name: "Mitsubishi Motors",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679198/carplug/brands/mitsubishi.png",
-    width: 95,
-    height: 58,
-  },
-  {
-    id: "toyota",
-    name: "Toyota",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679199/carplug/brands/toyota.png",
-    width: 130,
-    height: 48,
-  },
-  {
-    id: "mercedes",
-    name: "Mercedes-Benz",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679197/carplug/brands/mercedes.png",
-    width: 160,
-    height: 60,
-    customClass: "scale-115 sm:scale-125 max-h-14 sm:max-h-16",
-  },
-  {
-    id: "bmw",
-    name: "BMW",
-    logo: "https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679191/carplug/brands/bmw.svg",
-    width: 58,
-    height: 58,
-  },
-];
+import { useLandingConfig } from "@/hooks/useLandingConfig";
 
 interface BrandsRowProps {
   onSelectBrand?: (brand: string) => void;
@@ -71,10 +10,12 @@ interface BrandsRowProps {
 }
 
 export const BrandsRow = ({ onSelectBrand, selectedBrand }: BrandsRowProps) => {
+  const { brands } = useLandingConfig();
+
   return (
     <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-4 sm:pb-6">
       <div className="flex items-center justify-between gap-6 overflow-x-auto no-scrollbar py-2">
-        {BRANDS.map((brand) => {
+        {brands.map((brand) => {
           const isSelected = selectedBrand === brand.name;
           return (
             <button
@@ -92,8 +33,9 @@ export const BrandsRow = ({ onSelectBrand, selectedBrand }: BrandsRowProps) => {
                 <Image
                   src={brand.logo}
                   alt={brand.name}
-                  width={brand.width}
-                  height={brand.height}
+                  width={brand.width || 110}
+                  height={brand.height || 48}
+                  unoptimized
                   className={`object-contain max-h-12 sm:max-h-14 w-auto h-auto grayscale contrast-125 transition-all duration-200 ${
                     isSelected
                       ? "opacity-100 brightness-75"

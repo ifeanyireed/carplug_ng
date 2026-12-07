@@ -6,6 +6,11 @@ import {
   Lead,
 } from "@/data/mockStore";
 import { getTierLimit } from "./SubscriptionHelper";
+import {
+  DEFAULT_LANDING_CONFIG,
+  LandingConfig,
+  mergeLandingConfig,
+} from "@/data/landingConfig";
 
 function resolveApiBaseUrl(): string {
   let raw = (process.env.NEXT_PUBLIC_API_URL || "").trim();
@@ -3002,6 +3007,44 @@ export async function updateAdminUserSubscription(
   }
   const json = await res.json();
   return json.subscription;
+}
+
+/**
+ * Fetches public landing page & footer design configuration.
+ */
+export async function fetchLandingConfig(): Promise<LandingConfig> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/site-config/landing`, {
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+    if (!res.ok) return DEFAULT_LANDING_CONFIG;
+    const json = await res.json();
+    return mergeLandingConfig(json?.data);
+  } catch {
+    return DEFAULT_LANDING_CONFIG;
+  }
+}
+
+/**
+ * Updates landing page & footer design configuration (Super Admin only).
+ */
+export async function updateLandingConfig(
+  config: LandingConfig
+): Promise<LandingConfig> {
+  const res = await fetch(`${API_BASE_URL}/admin/site-config/landing`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(config),
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
+  });
+  if (!res.ok) {
+    throw await parseApiError(res, "Failed to update landing configuration");
+  }
+  const json = await res.json();
+  return mergeLandingConfig(json?.data || config);
 }
 
 

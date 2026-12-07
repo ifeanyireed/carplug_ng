@@ -28,6 +28,10 @@ func GetDealers(c *gin.Context) {
 		}
 		db.Model(&models.Vehicle{}).Where("seller_id IN ?", sellerIDs).Count(&cnt)
 		dealers[i].ActiveListingsCount = int(cnt)
+		if isDealerFreeTier(db, dealers[i].ID) {
+			dealers[i].Phone = ""
+			dealers[i].Whatsapp = ""
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{"count": len(dealers), "data": dealers})
@@ -53,6 +57,10 @@ func GetDealerBySlugOrID(c *gin.Context) {
 	}
 	db.Model(&models.Vehicle{}).Where("seller_id IN ?", sellerIDs).Count(&cnt)
 	dealer.ActiveListingsCount = int(cnt)
+	if isDealerFreeTier(db, dealer.ID) {
+		dealer.Phone = ""
+		dealer.Whatsapp = ""
+	}
 
 	c.JSON(http.StatusOK, dealer)
 }
@@ -77,8 +85,14 @@ func GetDealerInventory(c *gin.Context) {
 		return
 	}
 
+	isFree := dealer.ID != "" && isDealerFreeTier(db, dealer.ID)
 	for i := range vehicles {
-		vehicles[i].SellerPhone = MaskPhone(vehicles[i].SellerPhone)
+		vehicles[i].OwnerPhone = ""
+		if isFree {
+			vehicles[i].SellerPhone = ""
+		} else {
+			vehicles[i].SellerPhone = MaskPhone(vehicles[i].SellerPhone)
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{"count": len(vehicles), "data": vehicles})
@@ -281,9 +295,13 @@ func GetDealerSubscription(c *gin.Context) {
 	if dealerID == "" {
 		dealerID = userID
 	}
+	candidateIDs := []string{dealerID}
+	if userID != "" && userID != dealerID {
+		candidateIDs = append(candidateIDs, userID)
+	}
 
 	var sub models.Subscription
-	if err := db.Where("dealer_id = ?", dealerID).First(&sub).Error; err != nil {
+	if err := db.Where("dealer_id IN ?", candidateIDs).Order("updated_at desc, created_at desc").First(&sub).Error; err != nil {
 		// Auto-initialize active subscription
 		plan := dealer.Plan
 		if plan == "" {
@@ -292,15 +310,15 @@ func GetDealerSubscription(c *gin.Context) {
 		limit := 3
 		price := 0.0
 		planLower := strings.ToLower(plan)
-		if strings.Contains(planLower, "basic") {
-			limit = 15
-			price = 25000.0
+		if strings.Contains(planLower, "premium") || strings.Contains(planLower, "enterprise") || strings.Contains(planLower, "unlimited") {
+			limit = 9999
+			price = 150000.0
 		} else if strings.Contains(planLower, "pro") {
 			limit = 60
 			price = 65000.0
-		} else if strings.Contains(planLower, "premium") || strings.Contains(planLower, "enterprise") {
-			limit = 9999
-			price = 150000.0
+		} else if strings.Contains(planLower, "basic") {
+			limit = 15
+			price = 25000.0
 		}
 
 		sub = models.Subscription{
@@ -317,7 +335,7 @@ func GetDealerSubscription(c *gin.Context) {
 	}
 
 	var activeCount int64
-	db.Model(&models.Vehicle{}).Where("seller_id = ?", dealerID).Count(&activeCount)
+	db.Model(&models.Vehicle{}).Where("seller_id IN ?", candidateIDs).Count(&activeCount)
 
 	daysRemaining := int(time.Until(sub.ExpiresAt).Hours() / 24)
 	if daysRemaining < 0 {
@@ -381,8 +399,13 @@ func UpgradeDealerSubscription(c *gin.Context) {
 		price = 65000.0
 	}
 
+	candidateIDs := []string{dealerID}
+	if userID != "" && userID != dealerID {
+		candidateIDs = append(candidateIDs, userID)
+	}
+
 	var sub models.Subscription
-	if err := db.Where("dealer_id = ?", dealerID).First(&sub).Error; err != nil {
+	if err := db.Where("dealer_id IN ?", candidateIDs).Order("updated_at desc, created_at desc").First(&sub).Error; err != nil {
 		sub = models.Subscription{
 			ID:            "sub-" + strconv.FormatInt(time.Now().UnixNano(), 36),
 			DealerID:      dealerID,
@@ -420,4 +443,3 @@ func UpgradeDealerSubscription(c *gin.Context) {
 		"subscription": sub,
 	})
 }
-

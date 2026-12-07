@@ -22,6 +22,7 @@ import {
   ExternalLink,
   ShieldCheck,
   Trash2,
+  Camera,
 } from "lucide-react";
 
 function generateProvisionalVin(make?: string | null): string {
@@ -58,6 +59,7 @@ function AddVehicleWizardContent() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [originalVehicle, setOriginalVehicle] = useState<Vehicle | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const customsFileInputRef = useRef<HTMLInputElement>(null);
   const [priceValuation, setPriceValuation] = useState<ValuationEstimateResult | null>(null);
   const [isEvaluatingPrice, setIsEvaluatingPrice] = useState(false);
@@ -105,9 +107,10 @@ function AddVehicleWizardContent() {
       bodyType: "SUV",
       // Step 2: Condition
       condition: qCondition || "Foreign Used (Tokunbo)",
-      // Step 3: Location
+      // Step 3: Location & Contact
       locationZone: "Lekki Phase 1, Lagos",
       exactAddress: "Plot 14 Admiralty Way",
+      ownerPhone: "",
       // Step 4: Specs
       mileage: qMileage || "32000",
       transmission: "Automatic",
@@ -149,6 +152,7 @@ function AddVehicleWizardContent() {
             condition: car.condition || "Foreign Used (Tokunbo)",
             locationZone: car.publicLocation || "Lagos, Nigeria",
             exactAddress: car.exactLocation || "",
+            ownerPhone: car.ownerPhone || "",
             mileage: String(car.mileage || 0),
             transmission: car.transmission || "Automatic",
             engineSize: car.engineSize || "",
@@ -391,6 +395,7 @@ function AddVehicleWizardContent() {
             images: formData.images.length > 0 ? formData.images : originalVehicle?.images,
             publicLocation: formData.locationZone,
             exactLocation: formData.exactAddress,
+            ownerPhone: formData.ownerPhone.trim() || undefined,
             customsStatus: formData.customsCleared ? "Fully Cleared" : "Local Registration",
             documentsAvailable: {
               customsDoc: formData.customsCleared,
@@ -426,6 +431,7 @@ function AddVehicleWizardContent() {
             images: formData.images.length > 0 ? formData.images : ["https://res.cloudinary.com/cgiq8vwf/image/upload/v1789679189/carplug/cars/car18.jpg"],
             publicLocation: formData.locationZone,
             exactLocation: formData.exactAddress,
+            ownerPhone: formData.ownerPhone.trim() || undefined,
             sellerType: user?.role === "dealer" ? "dealer" : "private",
             sellerRating: 5.0,
             customsStatus: formData.customsCleared ? "Fully Cleared" : "Local Registration",
@@ -672,6 +678,18 @@ function AddVehicleWizardContent() {
                       type="text"
                       value={formData.exactAddress}
                       onChange={(e) => setFormData({ ...formData, exactAddress: e.target.value })}
+                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">
+                      Owner&apos;s Phone Number (Private — dashboard only, never shown to buyers)
+                    </label>
+                    <input
+                      type="tel"
+                      value={formData.ownerPhone}
+                      onChange={(e) => setFormData({ ...formData, ownerPhone: e.target.value })}
+                      placeholder="e.g. +234 803 000 0000"
                       className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -976,6 +994,14 @@ function AddVehicleWizardContent() {
                     onChange={handleImageFilesSelected}
                     className="hidden"
                   />
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleImageFilesSelected}
+                    className="hidden"
+                  />
                   {isUploadingImages ? (
                     <div className="py-3 flex flex-col items-center justify-center gap-2 text-neutral-800">
                       <Loader2 className="w-8 h-8 animate-spin text-neutral-900" />
@@ -991,6 +1017,30 @@ function AddVehicleWizardContent() {
                       <p className="text-[11px] text-gray-500">
                         Supports JPG, PNG, WEBP, HEIC up to 50MB total.
                       </p>
+                      <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            fileInputRef.current?.click();
+                          }}
+                          className="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Choose from Gallery</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            cameraInputRef.current?.click();
+                          }}
+                          className="px-3.5 py-2 bg-white hover:bg-gray-50 text-neutral-900 border border-gray-300 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Take Photo (Camera)</span>
+                        </button>
+                      </div>
                     </>
                   )}
                 </div>

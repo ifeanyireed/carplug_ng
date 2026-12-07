@@ -49,7 +49,9 @@ export function ContactSellerModal({
 
   const defaultPrefilled = `Hello ${vehicle.sellerName}, I saw your ${vehicle.year} ${vehicle.make} ${vehicle.model} (VIN: ${vehicle.vin}) listed for ₦${vehicle.price.toLocaleString()} on mycarsNg. Is it still available for viewing / inspection?`;
   const [waUrl, setWaUrl] = useState(() => buildWhatsAppDeepLink(vehicle.sellerPhone || "2348035004401", defaultPrefilled));
-  const [contactNumber, setContactNumber] = useState(() => "+" + formatNigerianPhoneDigits(vehicle.sellerPhone || "2348035004401"));
+  const [contactNumber, setContactNumber] = useState(() =>
+    vehicle.sellerPhone ? "+" + formatNigerianPhoneDigits(vehicle.sellerPhone) : "Platform Concierge (Admin)"
+  );
   const [prefilledMessage, setPrefilledMessage] = useState(defaultPrefilled);
 
   // Viewing lead form

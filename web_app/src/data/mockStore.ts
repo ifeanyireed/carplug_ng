@@ -24,7 +24,8 @@ export interface Vehicle {
   sellerId: string;
   sellerType: "dealer" | "private";
   sellerName: string;
-  sellerPhone: string; // Masked e.g. +234 803 *** **21
+  sellerPhone: string; // Masked e.g. +234 803 *** **21 (empty for free-tier dealers)
+  ownerPhone?: string; // Private owner phone — dashboard-only, never exposed publicly
   sellerRating: number;
   customsStatus: "Fully Cleared" | "Clearing in Progress" | "Local Registration";
   documentsAvailable: {

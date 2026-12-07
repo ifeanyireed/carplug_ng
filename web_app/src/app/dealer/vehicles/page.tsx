@@ -6,7 +6,7 @@ import Image from "next/image";
 import { TrustTierBadge } from "@/components/common/TrustTierBadge";
 import { PriceRatingBadge } from "@/components/common/PriceRatingBadge";
 import { Vehicle } from "@/data/mockStore";
-import { fetchDealerInventory, fetchVehicles, deleteVehicle } from "@/services/api";
+import { fetchDealerInventory, fetchSellerListings, fetchVehicles, deleteVehicle } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
 import {
   Plus,
@@ -45,7 +45,16 @@ export default function DealerVehiclesPage() {
 
     async function fetchInventory() {
       try {
-        // Fetch dealer's dedicated inventory first
+        // Fetch authenticated owner listings first (includes private ownerPhone for dashboard)
+        const sellerData = await fetchSellerListings().catch(() => []);
+        if (!isMounted) return;
+
+        if (sellerData && sellerData.length > 0) {
+          setVehicles(sellerData);
+          return;
+        }
+
+        // Fallback to dealer's public inventory
         const data = await fetchDealerInventory(dealerId);
         if (!isMounted) return;
 
@@ -256,6 +265,11 @@ export default function DealerVehiclesPage() {
                           <div className="text-[11px] text-gray-400 font-mono">
                             VIN: {car.vin}
                           </div>
+                          {car.ownerPhone && (
+                            <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
+                              Owner: {car.ownerPhone}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>

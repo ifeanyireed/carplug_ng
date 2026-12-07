@@ -34,6 +34,7 @@ type Vehicle struct {
 	SellerType         string    `gorm:"size:50" json:"sellerType"`
 	SellerName         string    `gorm:"size:150" json:"sellerName"`
 	SellerPhone        string    `gorm:"size:50" json:"sellerPhone"`
+	OwnerPhone         string    `gorm:"size:50" json:"ownerPhone,omitempty"`
 	SellerRating       float64   `gorm:"type:decimal(3,2)" json:"sellerRating"`
 	CustomsStatus      string    `gorm:"size:100" json:"customsStatus"`
 	CustomsDoc         bool      `gorm:"default:false" json:"customsDoc"`

@@ -274,6 +274,7 @@ interface RawVehicle {
   sellerType?: Vehicle["sellerType"];
   sellerName?: string;
   sellerPhone?: string;
+  ownerPhone?: string;
   sellerRating?: number;
   customsStatus?: Vehicle["customsStatus"];
   customsDoc?: boolean;
@@ -374,7 +375,8 @@ export function adaptVehicle(raw: RawVehicle): Vehicle {
     sellerId: raw.sellerId || "",
     sellerType: raw.sellerType || "dealer",
     sellerName: raw.sellerName || "Verified Dealer",
-    sellerPhone: raw.sellerPhone || "+234 800 000 0000",
+    sellerPhone: raw.sellerPhone || "",
+    ownerPhone: raw.ownerPhone || undefined,
     sellerRating: raw.sellerRating ?? 4.8,
     customsStatus: raw.customsStatus || "Fully Cleared",
     documentsAvailable,
@@ -603,6 +605,7 @@ export interface VehicleContactResponse {
   vehicleTitle: string;
   sellerName: string;
   sellerType: string;
+  isAdminRedirect?: boolean;
   phone: string;
   whatsapp: string;
   whatsappUrl: string;

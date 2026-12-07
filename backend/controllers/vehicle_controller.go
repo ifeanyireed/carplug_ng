@@ -13,7 +13,66 @@ import (
 	"github.com/ifeanyireed/carplug_ng/backend/config"
 	"github.com/ifeanyireed/carplug_ng/backend/models"
 	"github.com/ifeanyireed/carplug_ng/backend/utils"
+	"gorm.io/gorm"
 )
+
+// isPlanPaid returns true when a plan name corresponds to a paid (non-free) tier.
+func isPlanPaid(plan string) bool {
+	p := strings.ToLower(strings.TrimSpace(plan))
+	return strings.Contains(p, "basic") ||
+		strings.Contains(p, "pro") ||
+		strings.Contains(p, "premium") ||
+		strings.Contains(p, "enterprise") ||
+		strings.Contains(p, "unlimited")
+}
+
+// isDealerFreeTier returns true if the dealer belongs to a free/starter tier (or expired beyond 7-day grace).
+func isDealerFreeTier(db *gorm.DB, sellerID string) bool {
+	if sellerID == "" {
+		return true
+	}
+	var shop models.DealerShop
+	_ = db.Where("id = ? OR user_id = ?", sellerID, sellerID).First(&shop).Error
+
+	candidateIDs := []string{sellerID}
+	if shop.ID != "" && shop.ID != sellerID {
+		candidateIDs = append(candidateIDs, shop.ID)
+	}
+	if shop.UserID != "" && shop.UserID != sellerID {
+		candidateIDs = append(candidateIDs, shop.UserID)
+	}
+
+	var sub models.Subscription
+	if err := db.Where("dealer_id IN ?", candidateIDs).Order("updated_at desc, created_at desc").First(&sub).Error; err == nil {
+		isExpired := false
+		if !sub.ExpiresAt.IsZero() && time.Now().After(sub.ExpiresAt.AddDate(0, 0, 7)) {
+			isExpired = true
+		}
+		if isExpired || sub.Status == "inactive" || sub.Status == "cancelled" {
+			return true
+		}
+		return !isPlanPaid(sub.Plan)
+	}
+
+	return !isPlanPaid(shop.Plan)
+}
+
+// getPlatformAdminContact returns the primary platform admin user's ID, name, and phone number.
+func getPlatformAdminContact(db *gorm.DB) (string, string, string) {
+	var admin models.User
+	if err := db.Where("role = ?", "admin").Order("created_at asc").First(&admin).Error; err == nil {
+		name := admin.Name
+		if name == "" {
+			name = "mycarsNg Platform Admin"
+		}
+		phone := admin.Phone
+		if phone == "" {
+			phone = "2348035004401"
+		}
+		return admin.ID, name, phone
+	}
+	return "", "mycarsNg Platform Admin", "2348035004401"
+}
 
 func GetVehicles(c *gin.Context) {
 	db := config.GetDB()
@@ -138,7 +197,20 @@ func GetVehicles(c *gin.Context) {
 		return
 	}
 
+	freeTierCache := make(map[string]bool)
 	for i := range vehicles {
+		vehicles[i].OwnerPhone = ""
+		if vehicles[i].SellerType == "dealer" || strings.HasPrefix(vehicles[i].SellerID, "dlr-") {
+			isFree, cached := freeTierCache[vehicles[i].SellerID]
+			if !cached {
+				isFree = isDealerFreeTier(db, vehicles[i].SellerID)
+				freeTierCache[vehicles[i].SellerID] = isFree
+			}
+			if isFree {
+				vehicles[i].SellerPhone = ""
+				continue
+			}
+		}
 		vehicles[i].SellerPhone = MaskPhone(vehicles[i].SellerPhone)
 	}
 
@@ -176,7 +248,12 @@ func GetVehicleByID(c *gin.Context) {
 		return
 	}
 
-	vehicle.SellerPhone = MaskPhone(vehicle.SellerPhone)
+	vehicle.OwnerPhone = ""
+	if (vehicle.SellerType == "dealer" || strings.HasPrefix(vehicle.SellerID, "dlr-")) && isDealerFreeTier(db, vehicle.SellerID) {
+		vehicle.SellerPhone = ""
+	} else {
+		vehicle.SellerPhone = MaskPhone(vehicle.SellerPhone)
+	}
 	c.JSON(http.StatusOK, vehicle)
 }
 
@@ -215,15 +292,22 @@ func GetVehicleContact(c *gin.Context) {
 	}
 
 	contactPhone := vehicle.SellerPhone
+	isAdminRedirect := false
 
-	// If vehicle is from a dealer, look up the verified dealership WhatsApp or phone
+	// If vehicle is from a dealer, check plan tier: free-tier dealers redirect to platform admin
 	if vehicle.SellerType == "dealer" || strings.HasPrefix(vehicle.SellerID, "dlr-") {
-		var dealer models.DealerShop
-		if err := db.Where("id = ? OR user_id = ?", vehicle.SellerID, vehicle.SellerID).First(&dealer).Error; err == nil {
-			if dealer.Whatsapp != "" {
-				contactPhone = dealer.Whatsapp
-			} else if dealer.Phone != "" {
-				contactPhone = dealer.Phone
+		if isDealerFreeTier(db, vehicle.SellerID) {
+			_, _, adminPhone := getPlatformAdminContact(db)
+			contactPhone = adminPhone
+			isAdminRedirect = true
+		} else {
+			var dealer models.DealerShop
+			if err := db.Where("id = ? OR user_id = ?", vehicle.SellerID, vehicle.SellerID).First(&dealer).Error; err == nil {
+				if dealer.Whatsapp != "" {
+					contactPhone = dealer.Whatsapp
+				} else if dealer.Phone != "" {
+					contactPhone = dealer.Phone
+				}
 			}
 		}
 	}
@@ -232,8 +316,14 @@ func GetVehicleContact(c *gin.Context) {
 
 	// Format price in NGN
 	formattedPrice := fmt.Sprintf("%.0f", vehicle.Price)
-	prefilledMsg := fmt.Sprintf("Hello %s, I saw your %d %s %s (VIN: %s) listed for ₦%s on Carplug Nigeria. Is it still available for viewing/inspection?",
-		vehicle.SellerName, vehicle.Year, vehicle.Make, vehicle.Model, vehicle.VIN, formattedPrice)
+	var prefilledMsg string
+	if isAdminRedirect {
+		prefilledMsg = fmt.Sprintf("Hello mycarsNg Admin, I am inquiring about %s's %d %s %s (VIN: %s) listed for ₦%s on mycarsNg.",
+			vehicle.SellerName, vehicle.Year, vehicle.Make, vehicle.Model, vehicle.VIN, formattedPrice)
+	} else {
+		prefilledMsg = fmt.Sprintf("Hello %s, I saw your %d %s %s (VIN: %s) listed for ₦%s on Carplug Nigeria. Is it still available for viewing/inspection?",
+			vehicle.SellerName, vehicle.Year, vehicle.Make, vehicle.Model, vehicle.VIN, formattedPrice)
+	}
 
 	waURL := fmt.Sprintf("https://wa.me/%s?text=%s", cleanPhone, url.QueryEscape(prefilledMsg))
 
@@ -257,13 +347,19 @@ func GetVehicleContact(c *gin.Context) {
 		db.Create(&lead)
 	}(vehicle, cleanPhone)
 
+	publicPhone := "+" + cleanPhone
+	if isAdminRedirect {
+		publicPhone = "Platform Concierge (Admin)"
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"status":           "success",
 		"vehicleId":        vehicle.ID,
 		"vehicleTitle":     vehicle.Title,
 		"sellerName":       vehicle.SellerName,
 		"sellerType":       vehicle.SellerType,
-		"phone":            "+" + cleanPhone,
+		"isAdminRedirect":  isAdminRedirect,
+		"phone":            publicPhone,
 		"whatsapp":         cleanPhone,
 		"whatsappUrl":      waURL,
 		"prefilledMessage": prefilledMsg,
@@ -271,43 +367,44 @@ func GetVehicleContact(c *gin.Context) {
 }
 
 type CreateVehicleInput struct {
-	ID                 string   `json:"id"`
-	Title              string   `json:"title"`
-	Year               int      `json:"year"`
-	Make               string   `json:"make"`
-	Model              string   `json:"model"`
-	Trim               string   `json:"trim"`
-	BodyType           string   `json:"bodyType"`
-	Condition          string   `json:"condition"`
-	Mileage            int      `json:"mileage"`
-	Transmission       string   `json:"transmission"`
-	FuelType           string   `json:"fuelType"`
-	EngineSize         string   `json:"engineSize"`
-	VIN                string   `json:"vin"`
-	Price              float64  `json:"price"`
-	MarketPriceMin     float64  `json:"marketPriceMin"`
-	MarketPriceMax     float64  `json:"marketPriceMax"`
-	PriceRating        string   `json:"priceRating"`
-	PriceVerdict       string   `json:"priceVerdict"`
-	TrustTier          int      `json:"trustTier"`
-	TrustTierLabel     string   `json:"trustTierLabel"`
-	Images             any      `json:"images"`
-	PublicLocation     string   `json:"publicLocation"`
-	ExactLocation      string   `json:"exactLocation"`
-	SellerID           string   `json:"sellerId"`
-	SellerType         string   `json:"sellerType"`
-	SellerName         string   `json:"sellerName"`
-	SellerPhone        string   `json:"sellerPhone"`
-	SellerRating       float64  `json:"sellerRating"`
-	CustomsStatus      string   `json:"customsStatus"`
-	CustomsDoc         bool     `json:"customsDoc"`
-	RegistrationDoc    bool     `json:"registrationDoc"`
-	Roadworthiness     bool     `json:"roadworthiness"`
-	TintPermit         bool     `json:"tintPermit"`
-	PoliceExtracted    bool     `json:"policeExtracted"`
-	HealthScore        int      `json:"healthScore"`
-	LatestInspectionID string   `json:"latestInspectionId"`
-	Featured           bool     `json:"featured"`
+	ID                 string  `json:"id"`
+	Title              string  `json:"title"`
+	Year               int     `json:"year"`
+	Make               string  `json:"make"`
+	Model              string  `json:"model"`
+	Trim               string  `json:"trim"`
+	BodyType           string  `json:"bodyType"`
+	Condition          string  `json:"condition"`
+	Mileage            int     `json:"mileage"`
+	Transmission       string  `json:"transmission"`
+	FuelType           string  `json:"fuelType"`
+	EngineSize         string  `json:"engineSize"`
+	VIN                string  `json:"vin"`
+	Price              float64 `json:"price"`
+	MarketPriceMin     float64 `json:"marketPriceMin"`
+	MarketPriceMax     float64 `json:"marketPriceMax"`
+	PriceRating        string  `json:"priceRating"`
+	PriceVerdict       string  `json:"priceVerdict"`
+	TrustTier          int     `json:"trustTier"`
+	TrustTierLabel     string  `json:"trustTierLabel"`
+	Images             any     `json:"images"`
+	PublicLocation     string  `json:"publicLocation"`
+	ExactLocation      string  `json:"exactLocation"`
+	SellerID           string  `json:"sellerId"`
+	SellerType         string  `json:"sellerType"`
+	SellerName         string  `json:"sellerName"`
+	SellerPhone        string  `json:"sellerPhone"`
+	OwnerPhone         string  `json:"ownerPhone"`
+	SellerRating       float64 `json:"sellerRating"`
+	CustomsStatus      string  `json:"customsStatus"`
+	CustomsDoc         bool    `json:"customsDoc"`
+	RegistrationDoc    bool    `json:"registrationDoc"`
+	Roadworthiness     bool    `json:"roadworthiness"`
+	TintPermit         bool    `json:"tintPermit"`
+	PoliceExtracted    bool    `json:"policeExtracted"`
+	HealthScore        int     `json:"healthScore"`
+	LatestInspectionID string  `json:"latestInspectionId"`
+	Featured           bool    `json:"featured"`
 }
 
 func CreateVehicle(c *gin.Context) {
@@ -365,6 +462,7 @@ func CreateVehicle(c *gin.Context) {
 		SellerType:         req.SellerType,
 		SellerName:         req.SellerName,
 		SellerPhone:        req.SellerPhone,
+		OwnerPhone:         req.OwnerPhone,
 		SellerRating:       req.SellerRating,
 		CustomsStatus:      req.CustomsStatus,
 		CustomsDoc:         req.CustomsDoc,
@@ -412,7 +510,7 @@ func CreateVehicle(c *gin.Context) {
 
 		var sub models.Subscription
 		listingsLimit := 3
-		if err := db.Where("dealer_id IN ?", candidateIDs).Order("created_at desc").First(&sub).Error; err == nil {
+		if err := db.Where("dealer_id IN ?", candidateIDs).Order("updated_at desc, created_at desc").First(&sub).Error; err == nil {
 			// Check if subscription has expired beyond the 7-day grace period
 			isGracePeriod := false
 			isExpired := false
@@ -430,25 +528,28 @@ func CreateVehicle(c *gin.Context) {
 			} else {
 				planLower := strings.ToLower(sub.Plan)
 				switch {
-				case strings.Contains(planLower, "basic"):
-					listingsLimit = 15
-				case strings.Contains(planLower, "pro"):
-					listingsLimit = 60
 				case strings.Contains(planLower, "premium") || strings.Contains(planLower, "enterprise") || strings.Contains(planLower, "unlimited"):
 					listingsLimit = 9999
+				case strings.Contains(planLower, "pro"):
+					listingsLimit = 60
+				case strings.Contains(planLower, "basic"):
+					listingsLimit = 15
 				default:
 					listingsLimit = 3
+				}
+				if sub.ListingsLimit > listingsLimit {
+					listingsLimit = sub.ListingsLimit
 				}
 			}
 		} else {
 			planLower := strings.ToLower(shop.Plan)
 			switch {
-			case strings.Contains(planLower, "basic"):
-				listingsLimit = 15
-			case strings.Contains(planLower, "pro"):
-				listingsLimit = 60
 			case strings.Contains(planLower, "premium") || strings.Contains(planLower, "enterprise") || strings.Contains(planLower, "unlimited"):
 				listingsLimit = 9999
+			case strings.Contains(planLower, "pro"):
+				listingsLimit = 60
+			case strings.Contains(planLower, "basic"):
+				listingsLimit = 15
 			default:
 				listingsLimit = 3
 			}
@@ -510,10 +611,10 @@ func CreateVehicle(c *gin.Context) {
 		var duplicate models.Vehicle
 		if err := db.Select("id, title").Where("UPPER(vin) = ?", cleanVIN).First(&duplicate).Error; err == nil {
 			c.JSON(http.StatusConflict, gin.H{
-				"error": fmt.Sprintf("A vehicle with VIN '%s' is already registered on the marketplace (%s). Each listing must have a unique 17-digit VIN to prevent duplicate inventory.", cleanVIN, duplicate.Title),
-				"code":  "DUPLICATE_VIN",
-				"field": "vin",
-				"existingVehicleId": duplicate.ID,
+				"error":                fmt.Sprintf("A vehicle with VIN '%s' is already registered on the marketplace (%s). Each listing must have a unique 17-digit VIN to prevent duplicate inventory.", cleanVIN, duplicate.Title),
+				"code":                 "DUPLICATE_VIN",
+				"field":                "vin",
+				"existingVehicleId":    duplicate.ID,
 				"existingVehicleTitle": duplicate.Title,
 			})
 			return
@@ -613,9 +714,9 @@ func UpdateVehicle(c *gin.Context) {
 				var duplicate models.Vehicle
 				if err := db.Select("id, title").Where("UPPER(vin) = ? AND id != ?", cleanVIN, existing.ID).First(&duplicate).Error; err == nil {
 					c.JSON(http.StatusConflict, gin.H{
-						"error": fmt.Sprintf("A vehicle with VIN '%s' is already registered on the marketplace (%s). Each listing must have a unique 17-digit VIN.", cleanVIN, duplicate.Title),
-						"code":  "DUPLICATE_VIN",
-						"field": "vin",
+						"error":             fmt.Sprintf("A vehicle with VIN '%s' is already registered on the marketplace (%s). Each listing must have a unique 17-digit VIN.", cleanVIN, duplicate.Title),
+						"code":              "DUPLICATE_VIN",
+						"field":             "vin",
 						"existingVehicleId": duplicate.ID,
 					})
 					return
@@ -694,7 +795,20 @@ func GetSellerListings(c *gin.Context) {
 		return
 	}
 
+	freeTierCache := make(map[string]bool)
 	for i := range vehicles {
+		vehicles[i].OwnerPhone = ""
+		if vehicles[i].SellerType == "dealer" || strings.HasPrefix(vehicles[i].SellerID, "dlr-") {
+			isFree, cached := freeTierCache[vehicles[i].SellerID]
+			if !cached {
+				isFree = isDealerFreeTier(db, vehicles[i].SellerID)
+				freeTierCache[vehicles[i].SellerID] = isFree
+			}
+			if isFree {
+				vehicles[i].SellerPhone = ""
+				continue
+			}
+		}
 		vehicles[i].SellerPhone = MaskPhone(vehicles[i].SellerPhone)
 	}
 

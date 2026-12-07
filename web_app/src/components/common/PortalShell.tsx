@@ -10,6 +10,8 @@ import {
   ArrowUpRight,
   LogOut,
   Settings,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -37,6 +39,7 @@ export const PortalShell = ({
 }: PortalShellProps) => {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const roleColors = {
     buyer: "bg-blue-500/10 text-blue-600 border-blue-200",
@@ -151,23 +154,96 @@ export const PortalShell = ({
 
       <div className="flex-1 flex w-full">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col justify-between w-72 border-r border-gray-200 bg-white p-4 shrink-0 sticky top-16 h-[calc(100dvh-4rem)] overflow-y-auto">
-          <div>
-            <div className="space-y-1.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
+        <aside
+          className={`hidden md:flex flex-col border-r border-gray-200 bg-white shrink-0 sticky top-16 h-[calc(100dvh-4rem)] relative transition-all duration-200 ease-in-out ${
+            sidebarCollapsed ? "w-20" : "w-72"
+          }`}
+        >
+          {/* Floating circular collapse button */}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((prev) => !prev)}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="absolute -right-3.5 top-6 z-20 w-7 h-7 rounded-full bg-white border border-gray-200 shadow-sm hover:shadow-md hover:bg-gray-50 text-gray-600 hover:text-gray-900 flex items-center justify-center transition cursor-pointer"
+          >
+            {sidebarCollapsed ? (
+              <ChevronRight className="w-4 h-4" />
+            ) : (
+              <ChevronLeft className="w-4 h-4" />
+            )}
+          </button>
+
+          <div
+            className={`flex-1 flex flex-col justify-between overflow-y-auto ${
+              sidebarCollapsed ? "p-2.5" : "p-4"
+            }`}
+          >
+            <div>
+              <div className="space-y-1.5">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.href}
+                    href={item.href}
+                    title={sidebarCollapsed ? item.label : undefined}
+                    activeMatch={(p) =>
+                      p === item.href ||
+                      (item.href !== "/" &&
+                        p.startsWith(item.href) &&
+                        item.href !== `/${roleType}`)
+                    }
+                    className={({ isActive }) =>
+                      `flex items-center ${
+                        sidebarCollapsed ? "justify-center px-2.5" : "justify-between px-3.5"
+                      } py-3 text-[15px] font-normal transition ${
+                        isActive
+                          ? "rounded-r-xl rounded-l-none"
+                          : "rounded-xl border-l-4 border-transparent"
+                      }`
+                    }
+                    activeClassName={roleActiveStyles[roleType]}
+                    inactiveClassName="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <div className="flex items-center gap-3.5">
+                          <Icon
+                            className={`w-6 h-6 shrink-0 ${
+                              isActive ? roleActiveIconColor[roleType] : "text-gray-500"
+                            }`}
+                          />
+                          {!sidebarCollapsed && (
+                            <span className="leading-snug">{item.label}</span>
+                          )}
+                        </div>
+                        {!sidebarCollapsed && item.badge && (
+                          <span
+                            className={`text-xs px-2.5 py-0.5 rounded-full font-medium shrink-0 ${
+                              isActive
+                                ? roleActiveBadgeStyles[roleType]
+                                : "bg-blue-100 text-blue-800"
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+
+              <div className="pt-2 mt-2 border-t border-gray-100">
                 <NavLink
-                  key={item.href}
-                  href={item.href}
-                  activeMatch={(p) =>
-                    p === item.href ||
-                    (item.href !== "/" &&
-                      p.startsWith(item.href) &&
-                      item.href !== `/${roleType}`)
-                  }
+                  href="/settings"
+                  exact
+                  title={sidebarCollapsed ? "Account Settings" : undefined}
                   className={({ isActive }) =>
-                    `flex items-center justify-between px-3.5 py-3 text-[15px] font-normal transition ${
+                    `flex items-center ${
+                      sidebarCollapsed ? "justify-center px-2.5" : "gap-3.5 px-3.5"
+                    } py-3 text-[15px] font-normal transition ${
                       isActive
                         ? "rounded-r-xl rounded-l-none"
                         : "rounded-xl border-l-4 border-transparent"
@@ -178,98 +254,62 @@ export const PortalShell = ({
                 >
                   {({ isActive }) => (
                     <>
-                      <div className="flex items-center gap-3.5">
-                        <Icon
-                          className={`w-6 h-6 shrink-0 ${
-                            isActive ? roleActiveIconColor[roleType] : "text-gray-500"
-                          }`}
-                        />
-                        <span className="leading-snug">{item.label}</span>
-                      </div>
-                      {item.badge && (
-                        <span
-                          className={`text-xs px-2.5 py-0.5 rounded-full font-medium shrink-0 ${
-                            isActive
-                              ? roleActiveBadgeStyles[roleType]
-                              : "bg-blue-100 text-blue-800"
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
+                      <Settings
+                        className={`w-6 h-6 shrink-0 ${
+                          isActive ? roleActiveIconColor[roleType] : "text-gray-500"
+                        }`}
+                      />
+                      {!sidebarCollapsed && (
+                        <span className="leading-snug">Account Settings</span>
                       )}
                     </>
                   )}
                 </NavLink>
-              );
-            })}
-
-            <div className="pt-2 mt-2 border-t border-gray-100">
-              <NavLink
-                href="/settings"
-                exact
-                className={({ isActive }) =>
-                  `flex items-center gap-3.5 px-3.5 py-3 text-[15px] font-normal transition ${
-                    isActive
-                      ? "rounded-r-xl rounded-l-none"
-                      : "rounded-xl border-l-4 border-transparent"
-                  }`
-                }
-                activeClassName={roleActiveStyles[roleType]}
-                inactiveClassName="text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-              >
-                {({ isActive }) => (
-                  <>
-                    <Settings
-                      className={`w-6 h-6 shrink-0 ${
-                        isActive ? roleActiveIconColor[roleType] : "text-gray-500"
-                      }`}
-                    />
-                    <span className="leading-snug">Account Settings</span>
-                  </>
-                )}
-              </NavLink>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="mt-8 pt-6 border-t border-gray-200 px-3">
-            {roleType === "admin" ? (
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2 flex items-center justify-between">
-                  <span>System Telemetry</span>
-                  <span className="flex items-center gap-1.5 text-emerald-600 text-[10px] font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    LIVE
-                  </span>
-                </div>
-                <div className="p-3 bg-gray-50 rounded-xl border border-gray-200/80 text-xs text-gray-700 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-gray-500">Core Services</span>
-                    <span className="font-semibold text-emerald-600">Operational</span>
+          {!sidebarCollapsed && (
+            <div className="mt-8 pt-6 border-t border-gray-200 px-3">
+              {roleType === "admin" ? (
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2 flex items-center justify-between">
+                    <span>System Telemetry</span>
+                    <span className="flex items-center gap-1.5 text-emerald-600 text-[10px] font-bold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      LIVE
+                    </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-gray-500">Escrow Node</span>
-                    <span className="font-semibold text-neutral-900">Synchronized</span>
+                  <div className="p-3 bg-gray-50 rounded-xl border border-gray-200/80 text-xs text-gray-700 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-gray-500">Core Services</span>
+                      <span className="font-semibold text-emerald-600">Operational</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-gray-500">Escrow Node</span>
+                      <span className="font-semibold text-neutral-900">Synchronized</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-gray-500">Governance</span>
+                      <span className="font-mono text-gray-600">v2.4-prod</span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-gray-500">Governance</span>
-                    <span className="font-mono text-gray-600">v2.4-prod</span>
+                </div>
+              ) : (
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+                    mycarsNg Trust Engine
+                  </div>
+                  <div className="p-3 bg-blue-50 rounded-xl border border-blue-100 text-xs text-blue-900 leading-relaxed">
+                    <p className="font-semibold mb-1">Independent Verification</p>
+                    <p className="text-blue-700">
+                      All platform leads and inspections are logged and protected under the Trust Tier ladder.
+                    </p>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-                  mycarsNg Trust Engine
-                </div>
-                <div className="p-3 bg-blue-50 rounded-xl border border-blue-100 text-xs text-blue-900 leading-relaxed">
-                  <p className="font-semibold mb-1">Independent Verification</p>
-                  <p className="text-blue-700">
-                    All platform leads and inspections are logged and protected under the Trust Tier ladder.
-                  </p>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
+          )}
           </div>
         </aside>
 

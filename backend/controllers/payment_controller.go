@@ -337,11 +337,22 @@ func InitializePayment(c *gin.Context) {
 			limit = 15
 		}
 
+		var shop models.DealerShop
+		_ = db.Where("id = ? OR user_id = ?", targetEntityID, targetEntityID).First(&shop).Error
+		subDealerID := targetEntityID
+		if shop.ID != "" {
+			subDealerID = shop.ID
+		}
+		candidateIDs := []string{subDealerID}
+		if targetEntityID != "" && targetEntityID != subDealerID {
+			candidateIDs = append(candidateIDs, targetEntityID)
+		}
+
 		var sub models.Subscription
-		if err := db.Where("dealer_id = ?", targetEntityID).First(&sub).Error; err != nil {
+		if err := db.Where("dealer_id IN ?", candidateIDs).Order("updated_at desc, created_at desc").First(&sub).Error; err != nil {
 			sub = models.Subscription{
 				ID:            "sub-" + strconv.FormatInt(time.Now().UnixNano(), 36),
-				DealerID:      targetEntityID,
+				DealerID:      subDealerID,
 				Plan:          plan,
 				Status:        "active",
 				BillingCycle:  "monthly",
@@ -351,6 +362,7 @@ func InitializePayment(c *gin.Context) {
 			}
 			_ = db.Create(&sub).Error
 		} else {
+			sub.DealerID = subDealerID
 			sub.Plan = plan
 			sub.ListingsLimit = limit
 			sub.Price = float64(req.Amount)
@@ -374,11 +386,11 @@ func InitializePayment(c *gin.Context) {
 			"reference":    reference,
 			"callback_url": req.CallbackURL,
 			"metadata": map[string]interface{}{
-				"type":      req.Type,
-				"entityId":  req.EntityID,
-				"userId":    userID,
-				"userName":  userName,
-				"title":     title,
+				"type":     req.Type,
+				"entityId": req.EntityID,
+				"userId":   userID,
+				"userName": userName,
+				"title":    title,
 			},
 		}
 		jsonBytes, _ := json.Marshal(paystackPayload)
@@ -642,9 +654,19 @@ func VerifyPayment(c *gin.Context) {
 					limit = 15
 				}
 
+				var shop models.DealerShop
+				_ = db.Where("id = ? OR user_id = ?", subEntityID, subEntityID).First(&shop).Error
+				candidateIDs := []string{subEntityID}
+				if shop.ID != "" && shop.ID != subEntityID {
+					candidateIDs = append(candidateIDs, shop.ID)
+				}
+				if txn.UserID != "" && txn.UserID != subEntityID && txn.UserID != shop.ID {
+					candidateIDs = append(candidateIDs, txn.UserID)
+				}
+
 				_ = db.Model(&models.DealerShop{}).Where("id = ? OR user_id = ?", subEntityID, subEntityID).
 					Update("plan", plan).Error
-				_ = db.Model(&models.Subscription{}).Where("dealer_id = ?", subEntityID).
+				_ = db.Model(&models.Subscription{}).Where("dealer_id IN ?", candidateIDs).
 					Updates(map[string]interface{}{
 						"plan":           plan,
 						"listings_limit": limit,
@@ -737,9 +759,19 @@ func HandleWebhook(c *gin.Context) {
 						limit = 15
 					}
 
+					var shop models.DealerShop
+					_ = db.Where("id = ? OR user_id = ?", subEntityID, subEntityID).First(&shop).Error
+					candidateIDs := []string{subEntityID}
+					if shop.ID != "" && shop.ID != subEntityID {
+						candidateIDs = append(candidateIDs, shop.ID)
+					}
+					if txn.UserID != "" && txn.UserID != subEntityID && txn.UserID != shop.ID {
+						candidateIDs = append(candidateIDs, txn.UserID)
+					}
+
 					_ = db.Model(&models.DealerShop{}).Where("id = ? OR user_id = ?", subEntityID, subEntityID).
 						Update("plan", plan).Error
-					_ = db.Model(&models.Subscription{}).Where("dealer_id = ?", subEntityID).
+					_ = db.Model(&models.Subscription{}).Where("dealer_id IN ?", candidateIDs).
 						Updates(map[string]interface{}{
 							"plan":           plan,
 							"listings_limit": limit,

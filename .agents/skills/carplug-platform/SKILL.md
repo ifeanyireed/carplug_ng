@@ -52,6 +52,7 @@ The platform enforces 5 roles (`buyer`, `seller`, `dealer`, `technician`, `admin
    - Inspection report submission (`POST /api/inspections/:id/report`) atomically releases escrow to the technician wallet, upgrades the vehicle trust tier, and sets the health score inside one DB transaction.
    - Paystack webhooks (`POST /api/payments/webhook`) verify HMAC SHA-512 `x-paystack-signature`.
    - Auth endpoints are rate-limited (`3–10 req/min`) and `AUTO_MIGRATE`/`AUTO_SEED` default to `false` in release mode.
+   - **Contact & Privacy Gating**: `ownerPhone` on `Vehicle` is private and **never** exposed on public endpoints/frontend (visible only on authenticated dashboard `GET /api/seller/listings` / `/dealer/vehicles`). Dealer `sellerPhone` / WhatsApp is only exposed for paid (non-free) dealer plans; for free-tier (`Starter Showroom`) dealers, public phone numbers are hidden and both WhatsApp (`GET /api/vehicles/:id/contact`) and in-app chat (`POST /api/conversations`) redirect to the platform admin.
 
 ## Verification & Testing
 
@@ -63,3 +64,4 @@ The platform enforces 5 roles (`buyer`, `seller`, `dealer`, `technician`, `admin
 
 - [Routes and API Endpoints](./references/routes-and-apis.md) — Verified `web_app` App Router pages and `backend` Gin endpoints.
 - [Product Vocabulary and 12 Verification Flows](./references/product-and-flows.md) — Core domain concepts, glossaries, and operational test flows.
+- [Database Models, Environment & Service Patterns](./references/database-and-env.md) — GORM tables, env vars, and frontend client/auth patterns.

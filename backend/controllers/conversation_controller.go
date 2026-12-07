@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -172,10 +173,22 @@ func StartConversation(c *gin.Context) {
 		firstImage = images[0]
 	}
 
-	// 6. Create New Conversation
+	// 6. Create New Conversation (redirect free-tier dealer listings to platform admin)
 	now := time.Now()
 	convID := "conv_" + strings.ReplaceAll(uuid.New().String(), "-", "")[:16]
 	trimmedMsg := strings.TrimSpace(req.Message)
+
+	targetSellerID := vehicle.SellerID
+	targetSellerName := vehicle.SellerName
+	isFreeTierRedirect := false
+	if (vehicle.SellerType == "dealer" || strings.HasPrefix(vehicle.SellerID, "dealer-") || strings.HasPrefix(vehicle.SellerID, "dlr-")) &&
+		isDealerFreeTier(db, vehicle.SellerID) {
+		if adminID, adminName, _ := getPlatformAdminContact(db); adminID != "" && adminID != userID {
+			targetSellerID = adminID
+			targetSellerName = fmt.Sprintf("%s (for %s)", adminName, vehicle.SellerName)
+			isFreeTierRedirect = true
+		}
+	}
 
 	conv := models.Conversation{
 		ID:            convID,
@@ -185,14 +198,14 @@ func StartConversation(c *gin.Context) {
 		VehiclePrice:  vehicle.Price,
 		BuyerID:       userID,
 		BuyerName:     buyer.Name,
-		SellerID:      vehicle.SellerID,
-		SellerName:    vehicle.SellerName,
+		SellerID:      targetSellerID,
+		SellerName:    targetSellerName,
 		LastMessage:   trimmedMsg,
 		LastMessageAt: &now,
 		CreatedAt:     now,
 		UpdatedAt:     now,
 	}
-	if vehicle.SellerType == "dealer" || strings.HasPrefix(vehicle.SellerID, "dealer-") || strings.HasPrefix(vehicle.SellerID, "dlr-") {
+	if !isFreeTierRedirect && (vehicle.SellerType == "dealer" || strings.HasPrefix(vehicle.SellerID, "dealer-") || strings.HasPrefix(vehicle.SellerID, "dlr-")) {
 		conv.DealerID = vehicle.SellerID
 	}
 
